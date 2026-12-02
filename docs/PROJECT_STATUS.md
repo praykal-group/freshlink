@@ -1,6 +1,6 @@
 # Project Status
 
-**Current milestone:** M15 — In-App Updates, GitHub Releases, Final QA and README (next); M14 provisioning pending
+**Current milestone:** all 15 milestones are committed; pending: M14 provisioning and the device / live checks listed below
 
 | # | Milestone | Status | Date | Commit |
 |---|-----------|--------|------|--------|
@@ -18,7 +18,7 @@
 | M12 | Driver APK | Code + tests done: 197 Flutter tests (full trip with an offline delivery synced exactly once, alert → ack, diversion accepted offline, speed lock; every driver screen at text scale 2.0 in EN/HI/MR), backend 290; per-ABI release APKs, **driver 32.1 / 27.0 MB (< 40 MB met)**, isolation verified. Not run: on a phone (alert ≤ 10 s, 20-min airplane trip, cold start, 60 fps, battery), real logins | 2026-11-15 | see `git log --grep m12` |
 | M13 | Control Tower (Manager) APK + Web Console | Code + tests done: 253 Flutter tests (planning flow, admin screens hidden + redirected, live alert on the dashboard, charts equal the API data, every screen at text scale 2.0 in EN/HI/MR), backend 314 (incl. 403 for MANAGER on all 17 admin routes); web console built and opened in a browser at 1280 px and phone width (sign-in screen); manager APKs built. Not run: a signed-in manager day on the live stack (no Supabase project) | 2026-11-15 | see `git log --grep m13` |
 | M14 | AWS Infrastructure and Production Deployment | **Code done, not provisioned** (D-170): backend image, production compose, Nginx, MQTT TLS, provisioning / setup / deploy / backup / alarm scripts, httpSMS override, workflows, DEPLOYMENT.md. Local production run 16/16 (roles + migrations as restricted roles, W-4, NODE_ENV=production, device → TLS MQTT → InfluxDB). Not run: everything live (no AWS account, domain, Supabase, gateway phone) | 2026-12-02 | see `git log --grep m14` |
-| M15 | In-App Updates, GitHub Releases, Final QA and README | Not started | | |
+| M15 | In-App Updates, GitHub Releases, Final QA and README | **Code done, real-device tests not run** (D-177): `app-updates` module (GitHub sync with ETag + webhook, manifest, install reports, download proxy), per-ABI releases (D-171), `release.sh` + `release-android.yml`, the app updater (state machine, resumable download, SHA-256 + package / version / certificate checks, `ApkInstallerPlugin.kt`, Updates screen, beta toggle, mandatory gate, post-update sheet), final README, UPDATE_SYSTEM.md. Backend 339 + Flutter 281 tests pass; live API run on the dev stack; driver release build with the plugin: arm64-v8a 32.1 MB, armeabi-v7a 27.0 MB (debug-signed, no upload key yet), binary isolation OK, REQUEST_INSTALL_PACKAGES and the plugin present, apksigner prints the line the workflow parses. Also fixed: M14 scripts not executable on Linux. Not run: any update on a phone, a real GitHub release, production regression | 2026-12-02 | see `git log --grep m15` |
 
 ## Blockers
 - No vision datasets or shelf-life observations yet, so no YOLOv8 or Cox model exists (D-57). Grading returns 503 until a model is registered.
@@ -38,8 +38,7 @@
 - Create the Supabase dev project, the Google OAuth clients (debug + release SHA-1), the Firebase project and the upload keystore; then run the deferred M10 device checks (TESTING.md).
 - Run the deferred M11 phone checks (TESTING.md): NFC / QR / UHF reads, photo size, Bluetooth label, voice in HI/MR, < 60 s per batch.
 - Run the deferred M12 phone checks (TESTING.md): alert ≤ 10 s, 20-min airplane-mode trip, cold start, 60 fps, 1-h battery, the full simulated trip with an incident and diversion.
-- M15: add `abi` to the release metadata and `GET /app/updates` (two APKs per release, D-146).
 - Run the deferred M13 check (TESTING.md): a manager runs a whole day from the APK and the console once Supabase exists.
-- M15: `abi` column on `app_releases` (D-159).
 - **Provision M14** (DEPLOYMENT.md "Order of work"): AWS account + CLI, domain, `provision.sh`, `server_setup.sh`, `deploy.sh`, httpSMS + gateway phone, Supabase; then run the deferred M14 tests (TESTING.md).
 - Run the M9 driver-side steps (accept reroute, PoD at the diversion / handover stop) once a Supabase dev project exists.
+- **M15 device tests** (TESTING.md M15): create the releases repository, the tokens, the webhook and the upload keystore (UPDATE_SYSTEM.md §3); release driver 1.0.0 then 1.0.1 and run the update, rejection, mandatory and beta checks on a phone; then one real update per flavor.

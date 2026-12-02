@@ -126,6 +126,9 @@ class UpgradeRequiredController extends Notifier<bool> {
     ref.onDispose(sub.cancel);
     return false;
   }
+
+  /// The update manifest said mustUpdate (Section 12.4): same blocking screen as a 426.
+  void require() => state = true;
 }
 
 final upgradeRequiredProvider = NotifierProvider<UpgradeRequiredController, bool>(UpgradeRequiredController.new);

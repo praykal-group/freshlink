@@ -1876,4 +1876,125 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tripAssigned => 'Driver and vehicle assigned';
+
+  @override
+  String get updatesTitle => 'App updates';
+
+  @override
+  String updatesCurrent(String name, String code) {
+    return 'Version $name (build $code)';
+  }
+
+  @override
+  String get updatesBeta => 'Receive beta updates';
+
+  @override
+  String get updatesBetaHint =>
+      'Early versions for testing. They can have problems.';
+
+  @override
+  String get updatesCheckNow => 'Check now';
+
+  @override
+  String get updatesChecking => 'Checking for updates…';
+
+  @override
+  String get updatesUpToDate => 'You have the latest version';
+
+  @override
+  String updatesLastChecked(String time) {
+    return 'Last checked $time';
+  }
+
+  @override
+  String updatesNew(String name) {
+    return 'Version $name is available';
+  }
+
+  @override
+  String get updatesMandatoryBadge => 'Required';
+
+  @override
+  String get updatesBetaBadge => 'Beta';
+
+  @override
+  String updatesSize(String mb) {
+    return '$mb MB';
+  }
+
+  @override
+  String get updatesDownload => 'Download';
+
+  @override
+  String get updatesInstall => 'Install';
+
+  @override
+  String get updatesRetry => 'Retry';
+
+  @override
+  String get updatesDownloading => 'Downloading…';
+
+  @override
+  String updatesSpeed(String percent, String speed) {
+    return '$percent% · $speed MB/s';
+  }
+
+  @override
+  String get updatesVerifying => 'Checking the download…';
+
+  @override
+  String get updatesInstalling => 'Waiting for Android to install…';
+
+  @override
+  String get updatesInstalled => 'Installed. The app will restart.';
+
+  @override
+  String get updatesNewFeatures => 'New features';
+
+  @override
+  String get updatesImprovements => 'Improvements';
+
+  @override
+  String get updatesFixes => 'Bug fixes';
+
+  @override
+  String get updatesHistory => 'Earlier versions';
+
+  @override
+  String get updatesErrNetwork =>
+      'Could not check for updates. Check your connection.';
+
+  @override
+  String updatesErrStorage(String mb) {
+    return 'Not enough free space. Free $mb MB and try again.';
+  }
+
+  @override
+  String get updatesErrDownload =>
+      'The download stopped. Retry to continue where it left off.';
+
+  @override
+  String get updatesErrIncompatible =>
+      'Incompatible update. It was deleted and reported.';
+
+  @override
+  String get updatesErrInstall => 'Android could not install the update.';
+
+  @override
+  String get updatesPermission =>
+      'Allow this app to install updates, then come back.';
+
+  @override
+  String updatesUpdatedTo(String name) {
+    return 'Updated to version $name';
+  }
+
+  @override
+  String get updatesWhatsNew => 'What\'s new';
+
+  @override
+  String get updatesExit => 'Exit';
+
+  @override
+  String get updatesUpdateNow => 'Update now';
 }

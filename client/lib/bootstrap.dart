@@ -20,6 +20,8 @@ import 'core/storage/db_connection.dart';
 import 'core/storage/db_key.dart';
 import 'core/storage/secure_store.dart';
 import 'core/theme/app_theme.dart';
+import 'core/updates/update_controller.dart';
+import 'shared/screens/updates_screen.dart';
 
 /// Shared start-up for every flavor (Section 10.2): secure storage, device id, Supabase, the
 /// encrypted DB + outbox sync (driver/operator), push, then the app.
@@ -51,8 +53,11 @@ Future<void> bootstrap(AppFlavorConfig config) async {
     appVersionProvider.overrideWithValue(version),
     pushServiceProvider.overrideWithValue(push),
     databaseProvider.overrideWithValue(db),
+    apkInstallerProvider.overrideWithValue(platformApkInstaller()),
   ]);
   container.read(syncSchedulerProvider); // starts outbox sync (driver/operator)
+  // update check on splash (Section 12.4): in the background, never blocks start-up
+  unawaited(container.read(updateControllerProvider.notifier).onLaunch());
   runApp(UncontrolledProviderScope(container: container, child: const IccmsApp()));
 }
 
@@ -97,6 +102,7 @@ class IccmsApp extends ConsumerWidget {
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [AppLocalizations.delegate, GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
       routerConfig: ref.watch(routerProvider),
+      builder: (context, child) => UpdateLifecycle(child: child ?? const SizedBox.shrink()),
     );
   }
 }

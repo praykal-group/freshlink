@@ -264,5 +264,17 @@ The buyer gets an SMS: `APP_BASE_URL/offer/<token>` (32 random bytes, base64url;
 | GET | `/reports/emissions?from&to&format=json\|csv` | Completed trips (≤ 366 days): distance, `co2Kg` stored at completion, totals, and the current factor + source |
 | GET | `/reports/reefer-health` | Per vehicle: baseline pull-down rate and the last 8 weekly rows (rate, degradation %, flagged) |
 
+### App updates (public; M15, Section 12.3 — see UPDATE_SYSTEM.md)
+| Method | Path | Notes |
+|--------|------|-------|
+| GET | `/app/updates?flavor=driver\|operator\|manager&channel=stable\|beta&versionCode=12&abi=arm64-v8a\|armeabi-v7a\|universal` | `{current:{versionCode, supported}, latest:{id, versionName, versionCode, channel, abi, publishedAt, sizeBytes, sha256, signingCertSha256, mandatory, apkName, apkUrl, features[], improvements[], fixes[], notesMd} \| null, updateAvailable, mustUpdate, minSupportedVersionCode, history:[{versionName, versionCode, channel, publishedAt, mandatory, features, improvements, fixes}]}` (≤ 20). Only that flavor; `beta` includes stable; per versionCode the ABI's row, else `universal`; no `abi` → arm64-v8a. `mustUpdate` = below the newest stable release's minimum, or a newer mandatory release. `web` → 400 |
+| POST | `/app/updates/installed` | `{deviceId, flavor, fromCode, toCode, status: STARTED\|SUCCEEDED\|FAILED\|REJECTED_INCOMPATIBLE, abi?, reason? (≤ 500)}` → 201 `{id}` |
+| GET | `/app/updates/:id/download` | Only with `UPDATE_DOWNLOAD_PROXY=true` (else 404): streams the GitHub asset with the server's token; `Range` passed through (200 / 206 / 416); GitHub unavailable → 502 `UPSTREAM_ERROR` |
+
+Exempt from the 426 version gate. No JWT (the app checks on splash, before login).
+
+### GitHub webhook (no JWT, HMAC; not in Swagger)
+`POST /webhooks/github` — `X-Hub-Signature-256: sha256=<HMAC-SHA256 of the raw body with GITHUB_WEBHOOK_SECRET>`. `ping` → 200; `release` → 202 `{queued:true}` (the worker syncs); other events → 202 `{ignored}`; wrong signature → 401 `INVALID_SIGNATURE`; secret not set → 503 `NOT_CONFIGURED`.
+
 ### Realtime (Socket.IO, path `/rt`)
 Connect with `auth: {token: <Supabase access token>, flavor}`. Same checks as HTTP (valid JWT, linked ACTIVE user, role allowed for the flavor), else `error {code: UNAUTHORIZED}` + disconnect. Rooms: `user:<id>` always, `role:manager` for MANAGER/ADMIN. `trip.join {tripId}` → ack `{ok:true}` for managers or the trip's driver, `{ok:false, code:FORBIDDEN}` otherwise; `trip.leave {tripId}`. Server events used so far: `trip.updated`, `route.updated`, `cargo.status`, `alert.raised`, `alert.updated`, `incident.updated` (managers + trip room), `route.proposed` (trip room + managers; the driver also gets a push), `offer.updated` (managers), `vehicle.position` (managers; latest truck position + temperature). Since M8 the worker emits through Redis, so events reach clients on any API instance.

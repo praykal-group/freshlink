@@ -1160,5 +1160,94 @@
       }
     }
   },
-  "tripAssigned": "Driver and vehicle assigned"
+  "tripAssigned": "Driver and vehicle assigned",
+  "updatesTitle": "App updates",
+  "updatesCurrent": "Version {name} (build {code})",
+  "@updatesCurrent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesBeta": "Receive beta updates",
+  "updatesBetaHint": "Early versions for testing. They can have problems.",
+  "updatesCheckNow": "Check now",
+  "updatesChecking": "Checking for updates…",
+  "updatesUpToDate": "You have the latest version",
+  "updatesLastChecked": "Last checked {time}",
+  "@updatesLastChecked": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesNew": "Version {name} is available",
+  "@updatesNew": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesMandatoryBadge": "Required",
+  "updatesBetaBadge": "Beta",
+  "updatesSize": "{mb} MB",
+  "@updatesSize": {
+    "placeholders": {
+      "mb": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesDownload": "Download",
+  "updatesInstall": "Install",
+  "updatesRetry": "Retry",
+  "updatesDownloading": "Downloading…",
+  "updatesSpeed": "{percent}% · {speed} MB/s",
+  "@updatesSpeed": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesVerifying": "Checking the download…",
+  "updatesInstalling": "Waiting for Android to install…",
+  "updatesInstalled": "Installed. The app will restart.",
+  "updatesNewFeatures": "New features",
+  "updatesImprovements": "Improvements",
+  "updatesFixes": "Bug fixes",
+  "updatesHistory": "Earlier versions",
+  "updatesErrNetwork": "Could not check for updates. Check your connection.",
+  "updatesErrStorage": "Not enough free space. Free {mb} MB and try again.",
+  "@updatesErrStorage": {
+    "placeholders": {
+      "mb": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesErrDownload": "The download stopped. Retry to continue where it left off.",
+  "updatesErrIncompatible": "Incompatible update. It was deleted and reported.",
+  "updatesErrInstall": "Android could not install the update.",
+  "updatesPermission": "Allow this app to install updates, then come back.",
+  "updatesUpdatedTo": "Updated to version {name}",
+  "@updatesUpdatedTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesWhatsNew": "What's new",
+  "updatesExit": "Exit",
+  "updatesUpdateNow": "Update now"
 }

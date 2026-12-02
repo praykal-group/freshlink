@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../shared/screens/app_screens.dart';
 import '../../shared/screens/auth_screens.dart';
+import '../../shared/screens/updates_screen.dart';
 import '../auth/session.dart';
 import '../providers.dart';
 
@@ -47,6 +48,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/sync-queue', builder: (_, _) => const SyncQueueScreen()),
       GoRoute(path: '/update-required', builder: (_, _) => const UpdateRequiredScreen()),
+      GoRoute(path: '/updates', builder: (_, _) => const UpdatesScreen()),
       ...config.router.routes,
     ],
   );

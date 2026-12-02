@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -14,12 +13,13 @@ import '../../core/storage/database.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/updates/update_controller.dart';
 import '../widgets/app_button.dart';
 import '../widgets/async_view.dart';
 import '../widgets/connectivity.dart';
 import '../widgets/status.dart';
 
-/// Splash: restoring the session (Section 10.3). The update check joins in M15.
+/// Splash: restoring the session (Section 10.3); the update check runs beside it (Section 12.4).
 class SplashScreen extends ConsumerWidget {
   const SplashScreen({super.key});
 
@@ -36,28 +36,6 @@ class SplashScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.xl),
           SizedBox.square(dimension: 28, child: CircularProgressIndicator(strokeWidth: 3, semanticsLabel: context.l10n.loading)),
         ]),
-      ),
-    );
-  }
-}
-
-/// Blocking screen after a 426 (Section 12.4). The download/install flow arrives in M15.
-class UpdateRequiredScreen extends StatelessWidget {
-  const UpdateRequiredScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    return PopScope(
-      canPop: false,
-      child: Scaffold(
-        body: EmptyState(
-          icon: Icons.system_update_rounded,
-          title: l.updateRequiredTitle,
-          message: l.updateRequiredBody,
-          actionLabel: l.cancel,
-          onAction: () => SystemNavigator.pop(),
-        ),
       ),
     );
   }
@@ -148,6 +126,14 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ],
         section(l.settingsAbout),
+        if (ref.read(updateControllerProvider.notifier).supported)
+          ListTile(
+            key: const Key('settings-updates'),
+            leading: const Icon(Icons.system_update_rounded),
+            title: Text(l.updatesTitle),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => context.push('/updates'),
+          ),
         ListTile(leading: const Icon(Icons.info_outline_rounded), title: Text(config.appName), subtitle: Text(l.aboutVersion(version.name, '${version.code}'))),
         const Divider(),
         Padding(

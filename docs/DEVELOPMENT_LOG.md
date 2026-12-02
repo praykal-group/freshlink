@@ -309,3 +309,24 @@ scripts/build_apk.sh manager dev && scripts/verify_apk_isolation.sh manager
 deploy/prod_check/run.sh                                   # local, no AWS
 DOMAIN=… ALERT_EMAIL=… deploy/aws/provision.sh             # creates AWS resources (asks first)
 ```
+
+## M15 — In-App Updates, GitHub Releases, Final QA and README (2026-12-02)
+
+**Implemented**
+- Backend: migration `20261202000000_app_updates_abi`; `src/modules/app-updates/` (release-metadata parser, GitHub sync service, manifest / install / proxy service and controller, webhook controller); worker schedule `github-release-sync`; env variables.
+- Release tooling: `scripts/release.sh` (two steps, D-172), `scripts/release_meta.py`, `.github/workflows/release-android.yml` (D-176).
+- App: `lib/core/updates/`, `android/.../ApkInstallerPlugin.kt` + `MainActivity`, `lib/shared/screens/updates_screen.dart`, settings entry, `/updates` route, splash / resume checks via `bootstrap.dart`.
+- Docs: README (Section 22), UPDATE_SYSTEM.md, BUILD_GUIDE, API_DOCUMENTATION, TESTING (M15 + summary), DECISIONS D-171–D-177.
+
+**Bugs found and fixed:** M14 scripts not executable on Linux; `GITHUB_` workflow variable name; plugin compile error; commit-body trailer parsing (TESTING.md M15).
+
+**Tests:** backend 339, Flutter 281, live API run on the dev stack, release scripts in a scratch clone, actionlint, driver release build with the plugin: arm64-v8a 32.1 MB, armeabi-v7a 27.0 MB (debug-signed, no upload key yet), binary isolation OK, REQUEST_INSTALL_PACKAGES and the plugin present, apksigner prints the line the workflow parses.
+
+**Limitations / pending:** no update has been installed on a phone and no real GitHub release exists; the Section 20 M15 device tests and the production regression wait for a phone, a releases repository, the upload keystore and the provisioned server (D-177).
+
+**Repro**
+```bash
+cd server && npx jest src/modules/app-updates
+cd client && flutter test test/updates
+scripts/release.sh driver patch && scripts/release.sh driver --tag   # in a scratch clone
+```

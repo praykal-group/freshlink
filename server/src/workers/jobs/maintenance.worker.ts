@@ -9,6 +9,7 @@ import { REDIS, requireEnv } from '../../infra/redis/redis.module';
 import { AlertsService, ESCALATION_JOB } from '../../modules/alerts/alerts.service';
 import { ReroutingService, ROUTE_RESPONSE_JOB } from '../../modules/diversions/rerouting.service';
 import { IncidentsService } from '../../modules/incidents/incidents.service';
+import { GITHUB_SYNC_JOB, GithubSyncService } from '../../modules/app-updates/github-sync.service';
 import { ForecastService } from '../../modules/forecast/forecast.service';
 import { ShelfLifeService } from '../../modules/shelf-life/shelf-life.service';
 import { REDIS_KEYS } from '../../modules/telemetry/telemetry-message';
@@ -28,7 +29,7 @@ const IST = 'Asia/Kolkata';
  *                        route-response (driver did not answer a reroute) — all delayed jobs
  *   maintenance queue  → device-offline (1 min), exposure-flush (5 min), shelf-life-refresh (15 min),
  *                        telemetry-tiering (01:00 IST), forecast-nightly (02:00 IST),
- *                        reefer-health (Mondays 03:00 IST, SYN-17)
+ *                        reefer-health (Mondays 03:00 IST, SYN-17), github-release-sync (15 min + webhook, Section 12)
  * Intervals in minutes go through TELEMETRY_TIME_SCALE (tests only); the daily crons do not.
  */
 @Injectable()
@@ -47,6 +48,7 @@ export class MaintenanceWorker implements OnApplicationBootstrap, OnApplicationS
     private readonly incidents: IncidentsService,
     private readonly rerouting: ReroutingService,
     private readonly reeferHealth: ReeferHealthJob,
+    private readonly github: GithubSyncService,
     @Inject(MAINTENANCE_QUEUE) private readonly maintenance: Queue,
     @Inject(REDIS) private readonly redis: Redis,
   ) {}
@@ -68,6 +70,8 @@ export class MaintenanceWorker implements OnApplicationBootstrap, OnApplicationS
     await cron('telemetry-tiering', '0 1 * * *');
     await cron('forecast-nightly', '0 2 * * *');
     await cron('reefer-health', '0 3 * * 1');
+    // not scaled: GitHub's rate limit is real time
+    if (this.github.configured) await this.maintenance.upsertJobScheduler(GITHUB_SYNC_JOB, { every: 15 * 60_000 }, { name: GITHUB_SYNC_JOB });
     this.logger.log('maintenance schedules registered');
   }
 
@@ -107,6 +111,9 @@ export class MaintenanceWorker implements OnApplicationBootstrap, OnApplicationS
         return this.forecasts.run();
       case 'reefer-health':
         return this.reeferHealth.run();
+      case GITHUB_SYNC_JOB:
+        // a webhook means something changed: skip the ETag (GitHub's list can still serve the old one)
+        return this.github.sync(String((job.data as { reason?: string })?.reason ?? '').startsWith('webhook'));
       default:
         this.logger.warn({ msg: 'unknown maintenance job', name: job.name });
         return null;

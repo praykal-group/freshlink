@@ -11,6 +11,7 @@ import 'package:iccms/core/storage/database.dart';
 import 'package:iccms/core/sync/outbox_repository.dart';
 import 'package:iccms/shared/screens/app_screens.dart';
 import 'package:iccms/shared/screens/auth_screens.dart';
+import 'package:iccms/shared/screens/updates_screen.dart';
 import 'package:iccms/shared/widgets/async_view.dart';
 import 'package:iccms/shared/widgets/status.dart';
 import 'package:iccms/core/theme/app_colors.dart';

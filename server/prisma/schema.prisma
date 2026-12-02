@@ -305,6 +305,8 @@ enum InstallStatus {
   STARTED
   SUCCEEDED
   FAILED
+  /// sha256 / package / signing certificate did not match (Section 12.4)
+  REJECTED_INCOMPATIBLE
 }
 
 // ───────────────────────────── Identity ─────────────────────────────
@@ -750,8 +752,8 @@ model Trip {
   routePlans RoutePlan[]
   events     TripEvent[]
   alerts     Alert[]
-  incidents  Incident[] @relation("IncidentTrip")
-  rescues    Incident[] @relation("IncidentRescueTrip")
+  incidents  Incident[]  @relation("IncidentTrip")
+  rescues    Incident[]  @relation("IncidentRescueTrip")
 
   @@index([driverId, status])
   @@index([status, plannedStart])
@@ -922,7 +924,9 @@ model Incident {
   decidedAction IncidentAction? @map("decided_action")
   status        IncidentStatus  @default(OPEN)
   decisionLog   Json            @default("[]") @map("decision_log")
-  /** RESCUE_PICKUP: the trip whose truck takes over the cargo (D-103). */
+  /**
+   * RESCUE_PICKUP: the trip whose truck takes over the cargo (D-103).
+   */
   rescueTripId  String?         @map("rescue_trip_id") @db.Uuid
   resolvedAt    DateTime?       @map("resolved_at") @db.Timestamptz(6)
   createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -1044,13 +1048,19 @@ model AppRelease {
   sha256            String         @db.Char(64)
   sizeBytes         BigInt         @map("size_bytes")
   signingCertSha256 String         @map("signing_cert_sha256")
-  githubReleaseId   BigInt         @unique @map("github_release_id")
+  /// One GitHub Release carries one APK per ABI (D-146): one row per (release, abi).
+  githubReleaseId   BigInt         @map("github_release_id")
+  /// arm64-v8a | armeabi-v7a (D-146); "universal" for a single-APK release.
+  abi               String         @default("universal")
+  /// GitHub asset id, for the authenticated download proxy (UPDATE_DOWNLOAD_PROXY).
+  githubAssetId     BigInt?        @map("github_asset_id")
   publishedAt       DateTime       @map("published_at") @db.Timestamptz(6)
   isActive          Boolean        @default(true) @map("is_active")
   createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  @@unique([flavor, channel, versionCode])
+  @@unique([flavor, channel, versionCode, abi])
+  @@unique([githubReleaseId, abi])
   @@map("app_releases")
 }
 
@@ -1061,6 +1071,9 @@ model AppInstall {
   fromCode  Int           @map("from_code")
   toCode    Int           @map("to_code")
   status    InstallStatus
+  abi       String?
+  /// why it failed / was rejected (no personal data)
+  reason    String?
   createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 

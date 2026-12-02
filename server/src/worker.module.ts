@@ -8,6 +8,7 @@ import { PrismaModule } from './infra/prisma/prisma.module';
 import { QueueModule } from './infra/queue/queues';
 import { RedisModule } from './infra/redis/redis.module';
 import { S3Service } from './infra/s3/s3.service';
+import { AppUpdatesCoreModule } from './modules/app-updates/app-updates.module';
 import { AlertsCoreModule } from './modules/alerts/alerts.module';
 import { ForecastModule } from './modules/forecast/forecast.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
@@ -49,6 +50,7 @@ import { TieringJob } from './workers/jobs/tiering';
     ForecastModule,
     TelemetryModule,
     IncidentsCoreModule,
+    AppUpdatesCoreModule,
   ],
   providers: [S3Service, MqttBridge, TelemetryWriter, ThresholdProcessor, ExposureAggregator, IncidentEngineConsumer, TieringJob, ReeferHealthJob, MaintenanceWorker],
 })

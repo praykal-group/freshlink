@@ -2,6 +2,15 @@
 
 All notable changes, per milestone (Keep a Changelog style).
 
+## [m15] - 2026-12-02
+### Added
+- Backend `app-updates` module: GitHub release sync (ETag, pagination, webhook-queued + 15-min job), `GET /app/updates` (per ABI, beta ⊇ stable, mustUpdate), `POST /app/updates/installed`, optional download proxy with Range, `POST /webhooks/github` (HMAC). Migration `app_updates_abi` (per-ABI rows, `REJECTED_INCOMPATIBLE`, install `abi` / `reason`). Env: `GITHUB_TOKEN`, `GITHUB_RELEASES_REPO`, `GITHUB_WEBHOOK_SECRET`, `UPDATE_DOWNLOAD_PROXY`.
+- `scripts/release.sh`, `scripts/release_meta.py`, `.github/workflows/release-android.yml`.
+- App: `lib/core/updates/` (controller, resumable downloader, APK checks), `ApkInstallerPlugin.kt` (PackageInstaller session, inspect, EventChannel), Updates screen (beta toggle, history), mandatory update screen with Update now / Exit, "Updated to vX" sheet; strings in EN/HI/MR.
+- Final README; docs/UPDATE_SYSTEM.md.
+### Changed
+- All tracked `*.sh` are executable in Git (they failed on Linux before). BUILD_GUIDE release / fingerprint sections, API_DOCUMENTATION, decisions D-171 to D-177.
+
 ## [m14] - 2026-12-02
 ### Added
 - Backend image `server/Dockerfile` (runtime + migrate targets) and `.dockerignore`.

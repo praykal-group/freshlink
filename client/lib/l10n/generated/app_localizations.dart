@@ -3375,6 +3375,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Driver and vehicle assigned'**
   String get tripAssigned;
+
+  /// No description provided for @updatesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App updates'**
+  String get updatesTitle;
+
+  /// No description provided for @updatesCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {name} (build {code})'**
+  String updatesCurrent(String name, String code);
+
+  /// No description provided for @updatesBeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive beta updates'**
+  String get updatesBeta;
+
+  /// No description provided for @updatesBetaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Early versions for testing. They can have problems.'**
+  String get updatesBetaHint;
+
+  /// No description provided for @updatesCheckNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Check now'**
+  String get updatesCheckNow;
+
+  /// No description provided for @updatesChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for updates…'**
+  String get updatesChecking;
+
+  /// No description provided for @updatesUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'You have the latest version'**
+  String get updatesUpToDate;
+
+  /// No description provided for @updatesLastChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Last checked {time}'**
+  String updatesLastChecked(String time);
+
+  /// No description provided for @updatesNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {name} is available'**
+  String updatesNew(String name);
+
+  /// No description provided for @updatesMandatoryBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get updatesMandatoryBadge;
+
+  /// No description provided for @updatesBetaBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Beta'**
+  String get updatesBetaBadge;
+
+  /// No description provided for @updatesSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{mb} MB'**
+  String updatesSize(String mb);
+
+  /// No description provided for @updatesDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get updatesDownload;
+
+  /// No description provided for @updatesInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get updatesInstall;
+
+  /// No description provided for @updatesRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get updatesRetry;
+
+  /// No description provided for @updatesDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading…'**
+  String get updatesDownloading;
+
+  /// No description provided for @updatesSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% · {speed} MB/s'**
+  String updatesSpeed(String percent, String speed);
+
+  /// No description provided for @updatesVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the download…'**
+  String get updatesVerifying;
+
+  /// No description provided for @updatesInstalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for Android to install…'**
+  String get updatesInstalling;
+
+  /// No description provided for @updatesInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed. The app will restart.'**
+  String get updatesInstalled;
+
+  /// No description provided for @updatesNewFeatures.
+  ///
+  /// In en, this message translates to:
+  /// **'New features'**
+  String get updatesNewFeatures;
+
+  /// No description provided for @updatesImprovements.
+  ///
+  /// In en, this message translates to:
+  /// **'Improvements'**
+  String get updatesImprovements;
+
+  /// No description provided for @updatesFixes.
+  ///
+  /// In en, this message translates to:
+  /// **'Bug fixes'**
+  String get updatesFixes;
+
+  /// No description provided for @updatesHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier versions'**
+  String get updatesHistory;
+
+  /// No description provided for @updatesErrNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check for updates. Check your connection.'**
+  String get updatesErrNetwork;
+
+  /// No description provided for @updatesErrStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough free space. Free {mb} MB and try again.'**
+  String updatesErrStorage(String mb);
+
+  /// No description provided for @updatesErrDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'The download stopped. Retry to continue where it left off.'**
+  String get updatesErrDownload;
+
+  /// No description provided for @updatesErrIncompatible.
+  ///
+  /// In en, this message translates to:
+  /// **'Incompatible update. It was deleted and reported.'**
+  String get updatesErrIncompatible;
+
+  /// No description provided for @updatesErrInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Android could not install the update.'**
+  String get updatesErrInstall;
+
+  /// No description provided for @updatesPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow this app to install updates, then come back.'**
+  String get updatesPermission;
+
+  /// No description provided for @updatesUpdatedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated to version {name}'**
+  String updatesUpdatedTo(String name);
+
+  /// No description provided for @updatesWhatsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new'**
+  String get updatesWhatsNew;
+
+  /// No description provided for @updatesExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit'**
+  String get updatesExit;
+
+  /// No description provided for @updatesUpdateNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Update now'**
+  String get updatesUpdateNow;
 }
 
 class _AppLocalizationsDelegate

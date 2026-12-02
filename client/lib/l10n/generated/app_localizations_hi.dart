@@ -1867,4 +1867,124 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get tripAssigned => 'ड्राइवर और गाड़ी सौंप दी';
+
+  @override
+  String get updatesTitle => 'ऐप अपडेट';
+
+  @override
+  String updatesCurrent(String name, String code) {
+    return 'संस्करण $name (बिल्ड $code)';
+  }
+
+  @override
+  String get updatesBeta => 'बीटा अपडेट पाएँ';
+
+  @override
+  String get updatesBetaHint =>
+      'परीक्षण के लिए शुरुआती संस्करण। इनमें समस्याएँ हो सकती हैं।';
+
+  @override
+  String get updatesCheckNow => 'अभी जाँचें';
+
+  @override
+  String get updatesChecking => 'अपडेट जाँच रहे हैं…';
+
+  @override
+  String get updatesUpToDate => 'आपके पास नवीनतम संस्करण है';
+
+  @override
+  String updatesLastChecked(String time) {
+    return 'पिछली जाँच $time';
+  }
+
+  @override
+  String updatesNew(String name) {
+    return 'संस्करण $name उपलब्ध है';
+  }
+
+  @override
+  String get updatesMandatoryBadge => 'ज़रूरी';
+
+  @override
+  String get updatesBetaBadge => 'बीटा';
+
+  @override
+  String updatesSize(String mb) {
+    return '$mb MB';
+  }
+
+  @override
+  String get updatesDownload => 'डाउनलोड करें';
+
+  @override
+  String get updatesInstall => 'इंस्टॉल करें';
+
+  @override
+  String get updatesRetry => 'फिर से कोशिश करें';
+
+  @override
+  String get updatesDownloading => 'डाउनलोड हो रहा है…';
+
+  @override
+  String updatesSpeed(String percent, String speed) {
+    return '$percent% · $speed MB/s';
+  }
+
+  @override
+  String get updatesVerifying => 'डाउनलोड जाँच रहे हैं…';
+
+  @override
+  String get updatesInstalling => 'Android के इंस्टॉल करने की प्रतीक्षा…';
+
+  @override
+  String get updatesInstalled => 'इंस्टॉल हो गया। ऐप फिर से शुरू होगा।';
+
+  @override
+  String get updatesNewFeatures => 'नई सुविधाएँ';
+
+  @override
+  String get updatesImprovements => 'सुधार';
+
+  @override
+  String get updatesFixes => 'गड़बड़ियाँ ठीक की गईं';
+
+  @override
+  String get updatesHistory => 'पिछले संस्करण';
+
+  @override
+  String get updatesErrNetwork => 'अपडेट नहीं जाँच सके। अपना कनेक्शन जाँचें।';
+
+  @override
+  String updatesErrStorage(String mb) {
+    return 'पर्याप्त जगह नहीं है। $mb MB खाली करके फिर कोशिश करें।';
+  }
+
+  @override
+  String get updatesErrDownload =>
+      'डाउनलोड रुक गया। जहाँ रुका था वहीं से जारी रखने के लिए फिर कोशिश करें।';
+
+  @override
+  String get updatesErrIncompatible =>
+      'असंगत अपडेट। इसे हटा दिया गया और रिपोर्ट किया गया।';
+
+  @override
+  String get updatesErrInstall => 'Android अपडेट इंस्टॉल नहीं कर सका।';
+
+  @override
+  String get updatesPermission =>
+      'इस ऐप को अपडेट इंस्टॉल करने की अनुमति दें, फिर वापस आएँ।';
+
+  @override
+  String updatesUpdatedTo(String name) {
+    return 'संस्करण $name में अपडेट हुआ';
+  }
+
+  @override
+  String get updatesWhatsNew => 'नया क्या है';
+
+  @override
+  String get updatesExit => 'बाहर निकलें';
+
+  @override
+  String get updatesUpdateNow => 'अभी अपडेट करें';
 }

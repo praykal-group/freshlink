@@ -379,6 +379,32 @@ No ERROR lines in the API or worker logs during the run.
 
 **Deferred M14 checks (NOT RUN — not provisioned):** HTTPS `/health/ready` with a valid certificate (curl + `openssl s_client`); RDS unreachable from the internet; `iccms_app` permissions on RDS; simulator → `mqtts://mqtt.<domain>:8883` → Influx on the server; push from production; httpSMS 202 + SMS received; phone OTP through Supabase → hook → httpSMS → SIM (time tap → SMS); Google sign-in + email verification on the manager APK and console; `sms.<domain>` dashboard blocked from another IP; gateway phone off → clean OTP failure + "SMS gateway down" alert; deploy of a new tag + forced health failure rolls back; backup in S3; **restore drill**; alarm test email; autocannon p95 < 300 ms; "all three APKs (prod env) work against the live server".
 
+### M15 — 2026-12-02
+| Check | Result |
+|-------|--------|
+| Backend unit tests (`npx jest`) | **339 / 339 pass** (32 suites; +25: release metadata parser, notes sections, GitHub sync — ETag/304, Link pages, deactivation only after a complete list, drafts / bad metadata / missing or wrong-size assets / prerelease mismatch skipped —, manifest — flavor isolation, beta ⊇ stable, ABI → universal fallback, mustUpdate rules, proxy URL —, download proxy Range pass-through / 404 / 502, install reports, webhook HMAC, env schema); `npm run lint` clean |
+| Live API on the dev stack (Postgres + Redis + Kafka, two seeded releases) | `GET /app/updates` stable (latest 0.2.0, `mustUpdate` true below min 2) and beta (0.3.0 prerelease offered); `flavor=web` → 400; a request with `X-App-Version-Code: 1` → **426**; `POST /installed` → 201; download proxy off → 404; webhook with a correct HMAC → 202 queued, wrong → 401. Test rows removed afterwards |
+| `scripts/release.sh` + `release_meta.py` in a scratch clone | prepare (versions.json bump, beta, min-supported), `--tag` refused with placeholder notes, commit `release(driver): v0.2.0 (2)` with no trailer + annotated tag, second prepare refused (`--min-supported` above the code); the generated release body **parses in the backend parser** (2 ABI assets, features). Shellcheck clean |
+| `actionlint` 1.7.7 on `release-android.yml` | clean (it found `vars.GITHUB_RELEASES_REPO`: GitHub forbids the `GITHUB_` prefix → `RELEASES_REPO`, D-176) |
+| Flutter (`flutter analyze`, `flutter test`) | analyze clean; **281 / 281 pass** (+28: resumable download — resume with Range after a drop, server ignoring Range, manual retry continues the part file —; APK checks — operator APK → package, other key → signature, not newer → version, manifest cert —; controller — query incl. ABI (x86_64 left out), 6-hour throttle, mustUpdate → blocking screen, download → verify → ready, wrong SHA-256 → deleted + REJECTED_INCOMPATIBLE report, low storage, "install unknown apps" round-trip, aborted / failed install events, first launch after update → sheet + SUCCEEDED + old files removed, beta toggle, updateNow —; Updates / mandatory screens and the updated sheet at text scale 2.0 in EN/HI/MR) |
+| Release build with the plugin | driver release build with the plugin: arm64-v8a 32.1 MB, armeabi-v7a 27.0 MB (debug-signed, no upload key yet), binary isolation OK, REQUEST_INSTALL_PACKAGES and the plugin present, apksigner prints the line the workflow parses. The first build failed to compile `ApkInstallerPlugin.kt` (a lambda returning `Unit?` passed as `Runnable`) — fixed |
+
+**Found and fixed:**
+- **M14 scripts were not executable on Linux:** every `*.sh` was tracked as `100644` (created on Windows). On the EC2 host the cron jobs (`disk_check`, `backup_db`, `backup_influx`), `server_setup.sh` → `render_env.sh`, `deploy.sh` → `render_env.sh` and the `deploy.yml` SSH call would all have failed with "Permission denied". Every tracked `*.sh` now has the executable bit in Git; the release workflow also calls its scripts with `bash`.
+- Workflow variable named `GITHUB_RELEASES_REPO` (rejected by GitHub) → `RELEASES_REPO`.
+- Kotlin compile error in the plugin (above).
+- `release_meta.py` first wrote `versions.json` with different spacing, and the first commit body ("Channel: beta. …") was parsed by Git as a trailer → fixed before use.
+
+**Deferred M15 checks (NOT RUN — no phone, no releases repository, no production server; D-177):** install driver v1.0.0 → publish v1.0.1 → in-app update in place without uninstall, data kept; interrupted download resumes on a real network; wrong SHA-256 rejected on a phone; operator APK offered to the driver app rejected; APK signed with another key rejected; mandatory release blocks use + the 426 path on a phone; beta toggle with a real prerelease; GitHub API calls within limits (304s in the worker log); the end-to-end regression of all workflows against production; "one real update per flavor delivered through the app".
+
+## Summary (end of M15)
+| Area | Automated tests | Run live here | Not run yet |
+|------|-----------------|---------------|-------------|
+| Backend | 339 unit tests, lint | dev Docker stack: pipeline (M8), incident engine 26/26 (M9), update API (M15) | Supabase logins, S3 uploads, SRV-02 latency re-run |
+| ML service | pytest (M5/M6) | forecast + routing benchmarks on simulated / synthetic data | trained vision and shelf-life models (no datasets) |
+| Apps | 281 Flutter tests (unit, flow, text scale 2.0 × 3 languages) | release builds + binary isolation | everything on a phone (M10–M13, M15) |
+| Infrastructure | — | production compose locally 16/16 (M14) | AWS provisioning and all live M14 checks |
+
 ## Measured metrics
 - M8 pipeline (dev stack on one Windows PC, time scale 60): breach → shelf life 110–152 ms; 500 devices × 10 packets → 5,000 / 5,000 stored; warm publish → Kafka p95 222 ms. Sensor → Influx p95 **not verified** (see M8).
 - M9 incident engine (dev stack, time scale 60): diversion route proposed 217–509 ms after a buyer accepts; 26 / 26 live checks.
@@ -387,6 +413,7 @@ No ERROR lines in the API or worker logs during the run.
 - M10 release APK sizes (arm + arm64, obfuscated, M10 screens only): driver 44.2 MB, operator 44.2 MB, manager 43.7 MB. The M12 target (driver < 40 MB) is not met yet; per-ABI splits would roughly halve each file.
 
 ## Known issues
+- The M15 updater has not yet installed a real APK on a phone: the PackageInstaller session, the confirm dialog and the status broadcast are verified only by compiling, not by running (TESTING.md M15).
 - kafkajs prints `TimeoutNegativeWarning: -17946… is a negative number` from `RequestQueue.scheduleCheckPendingRequests` (its default `throttledUntil = -1`). Harmless, Node clamps it to 1 ms; third-party issue, not fixed here.
 - kafkajs logs `The group coordinator is not available` / `coordinator is loading` for a few seconds after Kafka starts; consumers retry and join.
 - On Windows use `127.0.0.1`, not `localhost`, for services published by Docker Desktop (see M8).

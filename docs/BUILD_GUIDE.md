@@ -63,9 +63,13 @@ scripts/build_apk.sh manager  prod
 ```
 
 The script reads `release/versions.json` (independent `versionName` / `versionCode` per flavor),
-builds `--release --obfuscate --split-debug-info=build/symbols/<flavor>` for `android-arm,android-arm64`,
-copies the APK to `dist/iccms-<flavor>-<versionName>-<versionCode>.apk` and prints its SHA-256 and size.
-Keep `build/symbols/<flavor>` for each release: Crashlytics stack traces need it.
+builds `--release --obfuscate --split-debug-info=build/symbols/<flavor>/<abi>` once per ABI
+(`android-arm64`, `android-arm`; same versionCode, D-146), copies each APK to
+`dist/iccms-<flavor>-<versionName>-<versionCode>-<abi>.apk` and prints its SHA-256 and size.
+Keep `build/symbols/<flavor>/<abi>` for each release: Crashlytics stack traces need it.
+
+**Publishing a release** (version bump, notes, tag → `.github/workflows/release-android.yml` →
+GitHub Release → in-app update): see [UPDATE_SYSTEM.md](UPDATE_SYSTEM.md) §4.
 
 Web console:
 
@@ -109,7 +113,11 @@ never be updated.** CI gets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWOR
 | release (upload key) | _not created yet_ | _not created yet_ |
 
 Read them with `keytool -list -v -keystore <file> -alias <alias>` or, from a built APK,
-`apksigner verify --print-certs dist/iccms-manager-*.apk`.
+`apksigner verify --print-certs dist/iccms-manager-*.apk` (line `Signer #1 certificate SHA-256 digest`).
+The release workflow reads the SHA-256 the same way and writes it into the release metadata; the
+app refuses an update whose certificate differs from the installed app's (UPDATE_SYSTEM.md §6).
+Put the release SHA-256 into the repository variable `SIGNING_CERT_SHA256` so the workflow fails on
+a wrongly signed build. All three flavors share the one upload key, so the value is the same.
 
 ## 7. Google sign-in (manager)
 

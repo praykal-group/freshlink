@@ -46,6 +46,7 @@ import { HooksModule } from './modules/hooks/hooks.module';
 import { MastersModule } from './modules/masters/masters.module';
 import { RemoteConfigModule } from './modules/remote-config/remote-config.module';
 import { UsersModule } from './modules/users/users.module';
+import { AppUpdatesModule } from './modules/app-updates/app-updates.module';
 
 /**
  * HTTP api process. Global guards run in the order listed (Section 6.3):
@@ -93,6 +94,7 @@ import { UsersModule } from './modules/users/users.module';
     ReportsModule,
     OperatorModule,
     ControlModule,
+    AppUpdatesModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

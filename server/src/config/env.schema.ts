@@ -51,6 +51,19 @@ export const envSchema = z
     TELEMETRY_TIME_SCALE: z.coerce.number().positive().max(3600).default(1),
     // Dev: where the tiering job writes archives when S3_BUCKET is not set.
     TIERING_LOCAL_DIR: z.string().optional(),
+    // M15 in-app updates (Section 12). Fine-grained, read-only token on the releases repo.
+    // (Empty values, as render_env.sh writes before SSM has one, are dropped by loadEnv.)
+    GITHUB_TOKEN: z.string().optional(),
+    GITHUB_RELEASES_REPO: z
+      .string()
+      .regex(/^[\w.-]+\/[\w.-]+$/, 'GITHUB_RELEASES_REPO must be owner/name')
+      .optional(),
+    GITHUB_WEBHOOK_SECRET: z.string().min(16).optional(),
+    // true = phones download through GET /app/updates/:id/download (private releases repo)
+    UPDATE_DOWNLOAD_PROXY: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((v) => v === 'true'),
   })
   .superRefine((env, ctx) => {
     if (
@@ -65,6 +78,13 @@ export const envSchema = z
     }
     if (env.NODE_ENV === 'production' && env.TELEMETRY_TIME_SCALE !== 1) {
       ctx.addIssue({ code: 'custom', path: ['TELEMETRY_TIME_SCALE'], message: 'time scaling is for pipeline tests only' });
+    }
+    if (env.UPDATE_DOWNLOAD_PROXY && !(env.GITHUB_TOKEN && env.GITHUB_RELEASES_REPO)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['UPDATE_DOWNLOAD_PROXY'],
+        message: 'the download proxy needs GITHUB_TOKEN and GITHUB_RELEASES_REPO',
+      });
     }
     if (env.NODE_ENV === 'production' && env.SMS_PROVIDER === 'console') {
       ctx.addIssue({
