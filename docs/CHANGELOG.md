@@ -2,6 +2,17 @@
 
 All notable changes, per milestone (Keep a Changelog style).
 
+## [m14] - 2026-12-02
+### Added
+- Backend image `server/Dockerfile` (runtime + migrate targets) and `.dockerignore`.
+- `deploy/docker-compose.prod.yml` (api, worker, ml, kafka, mosquitto TLS 8883, influxdb, redis; awslogs, memory limits, `iccms_net`), `deploy/mosquitto/mosquitto.prod.conf`.
+- `deploy/nginx/iccms.conf` + `httpsms.conf`; `deploy/aws/` (provision.sh, alarms.sh, server_setup.sh, IAM trust + least-privilege policy, S3 lifecycle); `deploy/httpsms/docker-compose.override.yml`; `deploy/cron/iccms`.
+- `scripts/render_env.sh`, `deploy.sh` (snapshot, migrate, health poll, rollback), `backup_db.sh`, `backup_influx.sh`, `disk_check.sh`, `certbot_mqtt_hook.sh`, `render_httpsms_env.sh`.
+- `.github/workflows/deploy.yml` (manual); `deploy/prod_check/` (local production run).
+- Simulator `--cafile`.
+### Changed
+- `roles.sql`: CREATE on the database for `iccms_migrator` (D-169). Mosquitto entrypoint takes `MOSQ_CONF`. `release-console.yml`: deploy condition at job level. DEPLOYMENT.md rewritten.
+
 ## [m13] - 2026-11-15
 ### Added
 - Control Tower app + web console (Section 10.6): responsive shell (bottom bar on phones, navigation rail ≥ 840 px); dashboard with KPI cards, live vehicle map and latest alerts (realtime); trips list + detail with route version, stops, batches and a temperature chart with the safe band; alerts (ack / resolve) and incidents (decision log, offers, manual actions, resolve / cargo lost); forecast with bars + range whiskers and "run now"; planning (run → edit drafts → approve → build routes → assign driver + vehicle); approvals (edit requests, grade disputes); buyers & cold storages with product multi-select and an opening-hours editor; reports (compliance HTML, traceability CSV, emissions, reefer health); app releases; ADMIN-only master data, users and remote config.

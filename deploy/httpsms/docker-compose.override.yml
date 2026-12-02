@@ -1,0 +1,48 @@
+# Override for the httpSMS clone at /opt/iccms/httpsms (Section 17.11). The clone stays untouched:
+#   cd /opt/iccms/httpsms && docker compose -f docker-compose.yml \
+#     -f /opt/iccms/app/deploy/httpsms/docker-compose.override.yml --env-file /opt/iccms/httpsms.env up -d --build
+# Read against httpSMS's own docker-compose.yml (main, M14): it publishes postgres 5435, redis
+# 6379, api 8000 and web 3000 on every interface, with the default database password. Here:
+# nothing is published except the web UI on 127.0.0.1:3100 and the API on 127.0.0.1:8100 (Nginx in
+# front, D-162); the database password comes from SSM; the API also joins iccms_net as
+# `httpsms-api` so the I-CCMS backend calls it without leaving the host.
+# `!override` / `!reset`: Compose would otherwise APPEND to the upstream port lists.
+
+x-logging: &logs
+  driver: awslogs
+  options: { awslogs-region: ap-south-1, awslogs-group: /iccms/httpsms, awslogs-create-group: "true" }
+
+services:
+  postgres:
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${HTTPSMS_DB_PASSWORD:?HTTPSMS_DB_PASSWORD}
+    mem_limit: 512m
+    restart: unless-stopped
+    logging: *logs
+
+  redis:
+    ports: !reset []
+    mem_limit: 128m
+    restart: unless-stopped
+    logging: *logs
+
+  api:
+    ports: !override ["127.0.0.1:8100:8000"]
+    mem_limit: 256m
+    restart: unless-stopped
+    logging: *logs
+    networks:
+      default: {}
+      iccms_net:
+        aliases: [httpsms-api]
+
+  web:
+    ports: !override ["127.0.0.1:3100:3000"]
+    mem_limit: 256m
+    restart: unless-stopped
+    logging: *logs
+
+networks:
+  iccms_net:
+    external: true

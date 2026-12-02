@@ -152,14 +152,15 @@ class Device:
         }
 
 
-def connect(broker: str, username: str, password: str):
+def connect(broker: str, username: str, password: str, cafile: str | None = None):
     import paho.mqtt.client as mqtt
 
     u = urlparse(broker)
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"sim-{username}", clean_session=True)
     client.username_pw_set(username, password)
     if u.scheme == "mqtts":
-        client.tls_set()
+        # System CAs (Let's Encrypt on mqtt.<domain>), or a private CA for a local TLS check (M14)
+        client.tls_set(ca_certs=cafile)
     client.connect(u.hostname or "localhost", u.port or (8883 if u.scheme == "mqtts" else 1883), keepalive=60)
     client.loop_start()
     return client
@@ -177,13 +178,14 @@ def main() -> int:
     ap.add_argument("--duration-min", type=float, default=60, help="simulated minutes to run")
     ap.add_argument("--format", choices=["json", "binary"], default="json")
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--cafile", help="CA certificate for mqtts:// with a private CA (default: system CAs)")
     ap.add_argument("--dry-run", action="store_true", help="print packets instead of publishing")
     a = ap.parse_args()
 
     sc = Scenario.load(a.scenario)
     rng = random.Random(a.seed)
     devices = [Device(i, sc, random.Random(rng.random())) for i in range(a.start_index, a.start_index + a.devices)]
-    clients = {} if a.dry_run else {d.code: connect(a.broker, d.username, f"{d.code}:{a.secret}") for d in devices}
+    clients = {} if a.dry_run else {d.code: connect(a.broker, d.username, f"{d.code}:{a.secret}", a.cafile) for d in devices}
     buffered: Dict[str, List[bytes]] = {d.code: [] for d in devices}
     sent = dropped_buffered = 0
     dt_min = a.interval / 60.0

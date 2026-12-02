@@ -1,0 +1,8 @@
+{
+  "Rules": [
+    { "ID": "tmp-7d", "Status": "Enabled", "Filter": { "Prefix": "tmp/" }, "Expiration": { "Days": 7 } },
+    { "ID": "db-backups-30d", "Status": "Enabled", "Filter": { "Prefix": "backups/db/" }, "Expiration": { "Days": 30 } },
+    { "ID": "influx-backups-30d", "Status": "Enabled", "Filter": { "Prefix": "backups/influx/" }, "Expiration": { "Days": 30 } },
+    { "ID": "abort-multipart-2d", "Status": "Enabled", "Filter": { "Prefix": "" }, "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 2 } }
+  ]
+}

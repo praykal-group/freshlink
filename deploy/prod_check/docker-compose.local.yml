@@ -1,0 +1,35 @@
+# Local run of the PRODUCTION compose (M14): `deploy/prod_check/run.sh`. Same images, commands,
+# memory limits, networks, broker config (TLS 8883) and env schema (NODE_ENV=production) as on EC2;
+# only what is AWS-specific is swapped: CloudWatch logging → json-file, RDS → a local Postgres 16.
+# `!override`: replace the whole logging block (a merge would keep the awslogs options).
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: iccms_master
+      POSTGRES_PASSWORD: ${DB_MASTER_PASSWORD}
+      POSTGRES_DB: iccms
+    networks: [iccms_net]
+    healthcheck:
+      # TCP, not the socket: during first-start init the temporary server listens on the socket only
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U iccms_master -d iccms"]
+      interval: 3s
+      retries: 20
+
+  api:
+    logging: !override { driver: json-file }
+  worker:
+    logging: !override { driver: json-file }
+  migrate:
+    logging: !override { driver: json-file }
+  ml:
+    logging: !override { driver: json-file }
+  kafka:
+    logging: !override { driver: json-file }
+  mosquitto:
+    logging: !override { driver: json-file }
+  influxdb:
+    logging: !override { driver: json-file }
+  redis:
+    logging: !override { driver: json-file }

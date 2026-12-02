@@ -1,0 +1,9 @@
+# /etc/cron.d/iccms (Section 17.7–17.8). Times are UTC (the instance clock): 21:00 UTC = 02:30 IST.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+AWS_REGION=ap-south-1
+
+*/5 * * * *  ubuntu  /opt/iccms/app/scripts/disk_check.sh >/dev/null 2>&1
+0 21 * * *   ubuntu  /opt/iccms/app/scripts/backup_db.sh 2>&1 | logger -t iccms-backup-db
+30 21 * * 0  ubuntu  /opt/iccms/app/scripts/backup_influx.sh 2>&1 | logger -t iccms-backup-influx
+0 22 * * 0   ubuntu  docker system prune -f --filter until=168h 2>&1 | logger -t iccms-prune

@@ -292,3 +292,20 @@ cd client && flutter test test/manager
 MSYS_NO_PATHCONV=1 flutter build web --release -t lib/main_manager.dart --dart-define-from-file=env/dev.json --base-href /console/
 scripts/build_apk.sh manager dev && scripts/verify_apk_isolation.sh manager
 ```
+
+## M14 — AWS Infrastructure and Production Deployment (2026-12-02)
+
+**Implemented (not provisioned, D-170)**
+- `server/Dockerfile` (runtime / migrate), `deploy/docker-compose.prod.yml`, `deploy/mosquitto/mosquitto.prod.conf` (TLS 8883, D-161), Nginx configs (D-165), `deploy/aws/*` (provisioning with confirmation, D-167; least-privilege role, D-166; alarms; server setup), httpSMS override (D-162), cron, scripts for env rendering (D-163), deploy with rollback, backups, disk metric, certificate hook; `deploy.yml`; `deploy/prod_check/` (D-164); DEPLOYMENT.md.
+
+**Bugs found and fixed during the milestone:** see TESTING.md (M14) — notably migrations could not run as `iccms_migrator` on a fresh database (D-169) and `server_setup.sh` would not have parsed.
+
+**Tests:** local production run 16/16, nginx -t, shellcheck (13 scripts), compose config of the production and httpSMS files (TESTING.md, M14).
+
+**Limitations / pending:** nothing exists in AWS; every live M14 test is deferred until an AWS account, a domain, a Supabase project and a gateway phone exist. The backend runtime image is 900 MB (production dependencies incl. the AWS SDK and firebase-admin); trimming is possible later.
+
+**Repro**
+```bash
+deploy/prod_check/run.sh                                   # local, no AWS
+DOMAIN=… ALERT_EMAIL=… deploy/aws/provision.sh             # creates AWS resources (asks first)
+```

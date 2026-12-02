@@ -355,6 +355,30 @@ No ERROR lines in the API or worker logs during the run.
 - The deploy step of `release-console.yml` (no host until M14) and Google sign-in on the console.
 - Hindi and Marathi strings need a native-speaker review.
 
+### M14 — 2026-12-02
+**Not provisioned (D-170):** no AWS account, domain, Supabase project or gateway phone exists yet, so every live test of the milestone is deferred. What was run is the infrastructure code itself, locally:
+
+| Check | Result |
+|-------|--------|
+| `deploy/prod_check/run.sh` — the **production** compose file on this PC (override swaps only CloudWatch logging → json-file and RDS → Postgres 16) | **16 / 16 pass**: images built; `roles.sql` on a fresh Postgres as the master user before any table exists (as on a new RDS); `prisma migrate deploy` (4 migrations) and seed **as `iccms_migrator`**; **W-4**: `iccms_app` may INSERT/SELECT `trace_events`, UPDATE / DELETE → permission denied, cannot create tables, can UPDATE ordinary tables; all 8 services healthy with `NODE_ENV=production` (env schema: httpsms provider, no time scaling); `/api/v1/health/ready` 200 (db, ml); worker up; a device publishes over **MQTT TLS** (private CA) → bridge → Kafka → **InfluxDB has its points** (mapped to the vehicle); a TLS client without credentials is refused; plain 1883 is not reachable from the host |
+| `docker compose -f docker-compose.prod.yml config` (EC2 paths) | awslogs group per service, memory limits as Section 17.5 (api/worker 768m, ml 1.5g, kafka/influx 1g, redis 256m, mosquitto 64m), `restart: unless-stopped`; published: only `127.0.0.1:3000` and `8883` |
+| httpSMS override against upstream's own compose file (fetched) | only `127.0.0.1:8100` (API) and `127.0.0.1:3100` (web) published; upstream Postgres 5435 / Redis 6379 closed; DB password from SSM; API on `iccms_net` as `httpsms-api` |
+| `nginx -t` (nginx 1.27) on `iccms.conf` + `httpsms.conf` with a test domain and certificate, and on the HTTP-only bootstrap cut | syntax ok, test successful |
+| shellcheck 0.10 (`-S warning`) on all 13 deploy scripts | clean |
+| Backend images | `iccms-server` (runtime, user `node`) 900 MB; `iccms-server-migrate` 1.49 GB |
+
+**Found and fixed:**
+- **Migrations could not run as `iccms_migrator`** ("permission denied for database iccms": `CREATE SCHEMA IF NOT EXISTS` needs CREATE on the database) → granted in `roles.sql` (D-169). Every earlier database migrated as a superuser, so nothing had shown it.
+- **`server_setup.sh` would not have parsed**: an apostrophe inside `${CERT_EMAIL:?…}` opened a quote (shellcheck SC1078).
+- `render_env.sh`: a missing secret inside `$(…)` in a command's arguments would not stop the script (URL with an empty password); `jq @tsv` would mangle multi-line JSON → values assigned first, carried base64 (D-163).
+- certbot names the one certificate after its first domain (`api.`), so a hook filtering on `mqtt.` would never run → the hook copies whatever lineage renewed.
+- `/opt/iccms` at 750 would have stopped Nginx serving the console → 755 (`.env` stays 600).
+- A step's own `env` is invisible to its `if:` in GitHub Actions → `DEPLOY_HOST` at job level in `release-console.yml`.
+- The stock httpSMS compose publishes Postgres / Redis / API / web on every interface → override (D-162).
+- Local-only: Windows reserves TCP 8822–8921 (the TLS port is a variable for the check, 8883 in production); the Postgres image reports healthy before it listens on TCP during first-start init (TCP healthcheck); my own check script had a `pipefail` false negative and published before the bridge's first subscription — fixed, then the full run passed.
+
+**Deferred M14 checks (NOT RUN — not provisioned):** HTTPS `/health/ready` with a valid certificate (curl + `openssl s_client`); RDS unreachable from the internet; `iccms_app` permissions on RDS; simulator → `mqtts://mqtt.<domain>:8883` → Influx on the server; push from production; httpSMS 202 + SMS received; phone OTP through Supabase → hook → httpSMS → SIM (time tap → SMS); Google sign-in + email verification on the manager APK and console; `sms.<domain>` dashboard blocked from another IP; gateway phone off → clean OTP failure + "SMS gateway down" alert; deploy of a new tag + forced health failure rolls back; backup in S3; **restore drill**; alarm test email; autocannon p95 < 300 ms; "all three APKs (prod env) work against the live server".
+
 ## Measured metrics
 - M8 pipeline (dev stack on one Windows PC, time scale 60): breach → shelf life 110–152 ms; 500 devices × 10 packets → 5,000 / 5,000 stored; warm publish → Kafka p95 222 ms. Sensor → Influx p95 **not verified** (see M8).
 - M9 incident engine (dev stack, time scale 60): diversion route proposed 217–509 ms after a buyer accepts; 26 / 26 live checks.

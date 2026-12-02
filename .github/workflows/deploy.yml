@@ -1,0 +1,33 @@
+name: deploy
+# Manual backend deploy (Section 17.6): runs scripts/deploy.sh <tag> on the EC2 host over SSH.
+# deploy.sh snapshots RDS when the tag brings migrations, migrates, restarts, polls
+# /health/ready and rolls back on failure. Secrets: DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Backend tag to deploy (e.g. v1.2.0)
+        required: true
+
+concurrency: { group: production-deploy, cancel-in-progress: false }
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Check the tag exists
+        env: { GH_TOKEN: '${{ github.token }}', TAG: '${{ inputs.tag }}' }
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "tag must look like v1.2.3" >&2; exit 1; }
+          gh api "repos/${{ github.repository }}/git/ref/tags/$TAG" >/dev/null
+      - name: Deploy over SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          install -m 600 /dev/null ~/deploy_key && printf '%s\n' "$DEPLOY_SSH_KEY" > ~/deploy_key
+          ssh -i ~/deploy_key -o StrictHostKeyChecking=accept-new "$DEPLOY_USER@$DEPLOY_HOST" "/opt/iccms/app/scripts/deploy.sh '$TAG'"
+          rm -f ~/deploy_key

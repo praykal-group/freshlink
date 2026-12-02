@@ -24,6 +24,10 @@ ALTER ROLE iccms_app PASSWORD :'app_password';
 GRANT iccms_migrator TO CURRENT_USER;
 
 GRANT CONNECT ON DATABASE iccms TO iccms_migrator, iccms_app;
+-- The migrator is the DDL role: the init migration starts with CREATE SCHEMA IF NOT EXISTS "public",
+-- and PostgreSQL checks CREATE on the database before it checks that the schema exists (found by
+-- deploy/prod_check, M14: "permission denied for database iccms"). The app role never gets it.
+GRANT CREATE ON DATABASE iccms TO iccms_migrator;
 GRANT USAGE, CREATE ON SCHEMA public TO iccms_migrator;
 GRANT USAGE ON SCHEMA public TO iccms_app;
 

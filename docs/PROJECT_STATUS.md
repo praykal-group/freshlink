@@ -1,6 +1,6 @@
 # Project Status
 
-**Current milestone:** M14 — AWS Infrastructure and Production Deployment (next)
+**Current milestone:** M15 — In-App Updates, GitHub Releases, Final QA and README (next); M14 provisioning pending
 
 | # | Milestone | Status | Date | Commit |
 |---|-----------|--------|------|--------|
@@ -17,7 +17,7 @@
 | M11 | Operator APK | Code + tests done: 142 Flutter tests (wizard online / offline-then-reconnect exactly once / grade 503 queued / resume; every operator screen at text scale 2.0 in EN/HI/MR), backend 285; 3 release APKs built (53–54 MB), isolation and per-flavor permissions verified. Not run: on a phone (NFC, camera, printer, voice, < 60 s per batch), real grading (no model) | 2026-11-15 | see `git log --grep m11` |
 | M12 | Driver APK | Code + tests done: 197 Flutter tests (full trip with an offline delivery synced exactly once, alert → ack, diversion accepted offline, speed lock; every driver screen at text scale 2.0 in EN/HI/MR), backend 290; per-ABI release APKs, **driver 32.1 / 27.0 MB (< 40 MB met)**, isolation verified. Not run: on a phone (alert ≤ 10 s, 20-min airplane trip, cold start, 60 fps, battery), real logins | 2026-11-15 | see `git log --grep m12` |
 | M13 | Control Tower (Manager) APK + Web Console | Code + tests done: 253 Flutter tests (planning flow, admin screens hidden + redirected, live alert on the dashboard, charts equal the API data, every screen at text scale 2.0 in EN/HI/MR), backend 314 (incl. 403 for MANAGER on all 17 admin routes); web console built and opened in a browser at 1280 px and phone width (sign-in screen); manager APKs built. Not run: a signed-in manager day on the live stack (no Supabase project) | 2026-11-15 | see `git log --grep m13` |
-| M14 | AWS Infrastructure and Production Deployment | Not started | | |
+| M14 | AWS Infrastructure and Production Deployment | **Code done, not provisioned** (D-170): backend image, production compose, Nginx, MQTT TLS, provisioning / setup / deploy / backup / alarm scripts, httpSMS override, workflows, DEPLOYMENT.md. Local production run 16/16 (roles + migrations as restricted roles, W-4, NODE_ENV=production, device → TLS MQTT → InfluxDB). Not run: everything live (no AWS account, domain, Supabase, gateway phone) | 2026-12-02 | see `git log --grep m14` |
 | M15 | In-App Updates, GitHub Releases, Final QA and README | Not started | | |
 
 ## Blockers
@@ -41,5 +41,5 @@
 - M15: add `abi` to the release metadata and `GET /app/updates` (two APKs per release, D-146).
 - Run the deferred M13 check (TESTING.md): a manager runs a whole day from the APK and the console once Supabase exists.
 - M15: `abi` column on `app_releases` (D-159).
-- M14: AWS infrastructure; then the console deploy step of `release-console.yml`.
+- **Provision M14** (DEPLOYMENT.md "Order of work"): AWS account + CLI, domain, `provision.sh`, `server_setup.sh`, `deploy.sh`, httpSMS + gateway phone, Supabase; then run the deferred M14 tests (TESTING.md).
 - Run the M9 driver-side steps (accept reroute, PoD at the diversion / handover stop) once a Supabase dev project exists.

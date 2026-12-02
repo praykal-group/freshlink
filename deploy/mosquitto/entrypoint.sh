@@ -1,5 +1,5 @@
 #!/bin/sh
-# Dev entrypoint: build the password file from MOSQ_USERS ("user:password" pairs, whitespace separated).
+# Entrypoint (dev and prod): build the password file from MOSQ_USERS ("user:password" pairs, whitespace separated).
 # The password may itself contain ":"; only the first ":" splits user from password.
 set -eu
 PASSWD=/mosquitto/data/passwd
@@ -19,6 +19,7 @@ while [ "$i" -le "${MOSQ_DEVICE_COUNT:-0}" ]; do
 done
 chmod 0700 "$PASSWD"
 chown mosquitto:mosquitto "$PASSWD" 2>/dev/null || true
-# mosquitto.conf points at /mosquitto/config/passwd; use the generated file instead.
-sed "s#/mosquitto/config/passwd#$PASSWD#" /mosquitto/config/mosquitto.conf > /mosquitto/data/mosquitto.conf
+# The config points at /mosquitto/config/passwd; use the generated file instead.
+# MOSQ_CONF: production uses mosquitto.prod.conf (TLS listener, M14); dev the default.
+sed "s#/mosquitto/config/passwd#$PASSWD#" "${MOSQ_CONF:-/mosquitto/config/mosquitto.conf}" > /mosquitto/data/mosquitto.conf
 exec mosquitto -c /mosquitto/data/mosquitto.conf

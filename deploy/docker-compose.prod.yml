@@ -1,0 +1,165 @@
+# I-CCMS production stack on one EC2 host (Section 17.5). Run from /opt/iccms/app/deploy:
+#   docker compose -f docker-compose.prod.yml --env-file /opt/iccms/.env up -d
+# Secrets come from /opt/iccms/.env (scripts/render_env.sh, from SSM; chmod 600). ICCMS_ENV_FILE /
+# MQTT_CERTS_DIR override those paths for the local check (deploy/prod_check/). Nothing is
+# published except the API on 127.0.0.1:3000 (Nginx in front) and MQTT over TLS on 8883.
+# PostgreSQL is RDS (not here). Logs go to CloudWatch (awslogs, group /iccms/<service>).
+
+x-backend: &backend
+  build: { context: ../server, target: runtime }
+  image: iccms-server:${RELEASE_TAG:-local}
+  env_file: ${ICCMS_ENV_FILE:-/opt/iccms/.env}
+  restart: unless-stopped
+  networks: [iccms_net]
+  depends_on:
+    redis: { condition: service_healthy }
+    kafka: { condition: service_healthy }
+    influxdb: { condition: service_healthy }
+    mosquitto: { condition: service_healthy }
+
+services:
+  api:
+    <<: *backend
+    command: ["node", "dist/main.js"]
+    ports: ["127.0.0.1:3000:3000"]
+    mem_limit: 768m
+    logging: { driver: awslogs, options: { awslogs-region: "${AWS_REGION:-ap-south-1}", awslogs-create-group: "true", awslogs-group: /iccms/api } }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/v1/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      retries: 8
+      start_period: 30s
+
+  worker:
+    <<: *backend
+    command: ["node", "dist/worker.js"]
+    mem_limit: 768m
+    logging: { driver: awslogs, options: { awslogs-region: "${AWS_REGION:-ap-south-1}", awslogs-create-group: "true", awslogs-group: /iccms/worker } }
+
+  # One-off: `docker compose ... run --rm migrate` with MIGRATION_DATABASE_URL (deploy.sh step 5).
+  migrate:
+    build: { context: ../server, target: migrate }
+    image: iccms-server-migrate:${RELEASE_TAG:-local}
+    profiles: [tools]
+    env_file: ${ICCMS_ENV_FILE:-/opt/iccms/.env}
+    environment:
+      DATABASE_URL: ${MIGRATION_DATABASE_URL:-}
+    networks: [iccms_net]
+    logging: { driver: awslogs, options: { awslogs-region: "${AWS_REGION:-ap-south-1}", awslogs-create-group: "true", awslogs-group: /iccms/migrate } }
+
+  ml:
+    build: ../ml/service
+    image: iccms-ml:${RELEASE_TAG:-local}
+    environment:
+      ML_INTERNAL_TOKEN: ${ML_INTERNAL_TOKEN}
+    restart: unless-stopped
+    networks: [iccms_net]
+    mem_limit: 1536m
+    logging: { driver: awslogs, options: { awslogs-region: "${AWS_REGION:-ap-south-1}", awslogs-create-group: "true", awslogs-group: /iccms/ml } }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,urllib.request as u;u.urlopen(u.Request('http://localhost:8000/health',headers={'X-Internal-Token':os.environ['ML_INTERNAL_TOKEN']}))"]
+      interval: 15s
+      retries: 6
+
+  # Kafka KRaft, single broker (D-05), internal listener only.
+  kafka:
+    image: apache/kafka:3.8.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_LOG_RETENTION_HOURS: 72
+      KAFKA_HEAP_OPTS: -Xmx512m -Xms512m
+    volumes: [kafkadata:/var/lib/kafka/data]
+    restart: unless-stopped
+    networks: [iccms_net]
+    mem_limit: 1g
+    logging: { driver: awslogs, options: { awslogs-region: "${AWS_REGION:-ap-south-1}", awslogs-create-group: "true", awslogs-group: /iccms/kafka } }
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 15s
+      retries: 12
+      start_period: 30s
+
+  # Devices: TLS on 8883 (certbot cert, copied by scripts/certbot_mqtt_hook.sh). The bridge in the
+  # worker uses the plain listener on the private Docker network only (D-161).
+  mosquitto:
+    image: eclipse-mosquitto:2.0.20
+    entrypoint: ["/bin/sh", "/mosquitto/config/entrypoint.sh"]
+    environment:
+      # "user:password" pairs: the bridge + every commissioned device (SSM MQTT_DEVICE_USERS, D-161)
+      MOSQ_USERS: "${MQTT_BRIDGE_USERNAME:-iccms-bridge}:${MQTT_BRIDGE_PASSWORD} ${MQTT_DEVICE_USERS:-}"
+      MOSQ_CONF: /mosquitto/config/mosquitto.prod.conf
+      MQTT_HC_USER: ${MQTT_BRIDGE_USERNAME:-iccms-bridge}
+      MQTT_HC_PASS: ${MQTT_BRIDGE_PASSWORD}
+    volumes:
+      - ./mosquitto/mosquitto.prod.conf:/mosquitto/config/mosquitto.prod.conf:ro
+      - ./mosquitto/acl:/mosquitto/config/acl:ro
+      - ./mosquitto/entrypoint.sh:/mosquitto/config/entrypoint.sh:ro
+      - ${MQTT_CERTS_DIR:-/opt/iccms/mqtt-certs}:/mosquitto/certs:ro
+      - mosquittodata:/mosquitto/data
+    # 8883 in production; MQTT_TLS_PORT only for the local check (Windows reserves 8822-8921)
+    ports: ["0.0.0.0:${MQTT_TLS_PORT:-8883}:8883"]
+    restart: unless-stopped
+    networks: [iccms_net]
+    mem_limit: 64m
+    logging: { driver: awslogs, options: { awslogs-region: "${AWS_REGION:-ap-south-1}", awslogs-create-group: "true", awslogs-group: /iccms/mosquitto } }
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -h localhost -p 1883 -u \"$$MQTT_HC_USER\" -P \"$$MQTT_HC_PASS\" -t '$$SYS/broker/uptime' -C 1 -W 3 > /dev/null"]
+      interval: 15s
+      retries: 6
+
+  influxdb:
+    image: influxdb:2.7-alpine
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUX_ADMIN_PASSWORD}
+      DOCKER_INFLUXDB_INIT_ORG: ${INFLUX_ORG:-iccms}
+      DOCKER_INFLUXDB_INIT_BUCKET: ${INFLUX_BUCKET:-telemetry}
+      DOCKER_INFLUXDB_INIT_RETENTION: 30d # SYN-12
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUX_TOKEN}
+    volumes: [influxdata:/var/lib/influxdb2]
+    restart: unless-stopped
+    networks: [iccms_net]
+    mem_limit: 1g
+    logging: { driver: awslogs, options: { awslogs-region: "${AWS_REGION:-ap-south-1}", awslogs-create-group: "true", awslogs-group: /iccms/influxdb } }
+    healthcheck:
+      test: ["CMD", "influx", "ping"]
+      interval: 15s
+      retries: 6
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    restart: unless-stopped
+    networks: [iccms_net]
+    mem_limit: 256m
+    logging: { driver: awslogs, options: { awslogs-region: "${AWS_REGION:-ap-south-1}", awslogs-create-group: "true", awslogs-group: /iccms/redis } }
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      retries: 6
+
+networks:
+  # A fixed name so the httpSMS stack can join it (Section 17.11).
+  iccms_net:
+    name: iccms_net
+
+volumes:
+  kafkadata:
+  mosquittodata:
+  influxdata:
+  redisdata:

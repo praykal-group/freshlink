@@ -1,2 +1,6 @@
 * text=auto
 *.sh text eol=lf
+# Read on Linux hosts / in containers: always LF (M14)
+deploy/** text eol=lf
+**/Dockerfile text eol=lf
+deploy/cron/* text eol=lf
